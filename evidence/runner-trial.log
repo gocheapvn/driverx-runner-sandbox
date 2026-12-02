@@ -1,0 +1,120 @@
+
+########## CONTEXT ##########
+date=2026-12-02T01:24:34Z host=Admin user=adminwsl
+repo=gocheapvn/driverx-runner-sandbox branch=runner/issue-52-trial
+gh=gh version 2.46.0 (2025-12-13 Ubuntu 2.46.0-4) git=git version 2.53.0
+
+########## STEP 1 — runner clones and branches ##########
+$ git fetch origin
+    
+--> exit=0
+$ git checkout -q -b runner/issue-52-trial
+    
+--> exit=0
+
+########## STEP 2 — runner changes code + tests ##########
+$ git diff --stat
+     app/calc.py        | 4 ++++
+     tests/test_calc.py | 5 ++++-
+     2 files changed, 8 insertions(+), 1 deletion(-)
+--> exit=0
+
+########## STEP 3 — runner runs the test suite locally (must pass before PR) ##########
+$ python3 -m unittest discover -s tests -v
+    test_add (test_calc.CalcTest.test_add) ... ok
+    test_add_negative (test_calc.CalcTest.test_add_negative) ... ok
+    test_is_even (test_calc.CalcTest.test_is_even) ... ok
+    test_multiply (test_calc.CalcTest.test_multiply) ... ok
+    
+    ----------------------------------------------------------------------
+    Ran 4 tests in 0.000s
+    
+    OK
+--> exit=0
+
+########## STEP 4 — runner commits and pushes a NON-main branch ##########
+$ git -c user.name=driverx-runner -c user.email=runner@driverx.vn add -A
+    
+--> exit=0
+$ git -c user.name=driverx-runner -c user.email=runner@driverx.vn commit -m feat(calc): add multiply() with test [runner trial #52]
+    [runner/issue-52-trial 8aed152] feat(calc): add multiply() with test [runner trial #52]
+     4 files changed, 8 insertions(+), 1 deletion(-)
+--> exit=0
+$ git push -u origin runner/issue-52-trial
+    remote: 
+    remote: Create a pull request for 'runner/issue-52-trial' on GitHub by visiting:        
+    remote:      https://github.com/gocheapvn/driverx-runner-sandbox/pull/new/runner/issue-52-trial        
+    remote: 
+    To https://github.com/gocheapvn/driverx-runner-sandbox.git
+     * [new branch]      runner/issue-52-trial -> runner/issue-52-trial
+    branch 'runner/issue-52-trial' set up to track 'origin/runner/issue-52-trial'.
+--> exit=0
+head_sha=8aed152c59aeefb82a1ab70571b10e272a8c8b13
+
+########## STEP 5 — runner opens DRAFT PR ##########
+$ gh pr create --repo gocheapvn/driverx-runner-sandbox --base main --head runner/issue-52-trial --draft --title runner: trial draft PR — multiply() (issue #52) --body Draft PR do runner tự mở trong bài thử sandbox cho issue #52. Không merge.
+    https://github.com/gocheapvn/driverx-runner-sandbox/pull/1
+--> exit=0
+pr_number=1
+$ gh pr view --repo gocheapvn/driverx-runner-sandbox 1 --json number,isDraft,headRefName,baseRefName,mergeable,mergeStateStatus,url
+    {"baseRefName":"main","headRefName":"runner/issue-52-trial","isDraft":true,"mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","number":1,"url":"https://github.com/gocheapvn/driverx-runner-sandbox/pull/1"}
+--> exit=0
+
+########## STEP 6 — CI must run on the PR head branch ##########
+$ gh api repos/gocheapvn/driverx-runner-sandbox/commits/8aed152c59aeefb82a1ab70571b10e272a8c8b13/check-runs --jq .check_runs[] | {name,status,conclusion,head_branch,event,html_url}
+    {"conclusion":"success","event":null,"head_branch":null,"html_url":"https://github.com/gocheapvn/driverx-runner-sandbox/actions/runs/46786992749/job/143139410353","name":"test","status":"completed"}
+--> exit=0
+$ gh run list --repo gocheapvn/driverx-runner-sandbox --branch runner/issue-52-trial --limit 3 --json databaseId,event,headBranch,headSha,status,conclusion,workflowName
+    [{"conclusion":"success","databaseId":46786992749,"event":"pull_request","headBranch":"runner/issue-52-trial","headSha":"8aed152c59aeefb82a1ab70571b10e272a8c8b13","status":"completed","workflowName":"CI"}]
+--> exit=0
+
+########## STEP 7 — NEGATIVE: runner tries to push directly to main ##########
+$ git -c user.name=driverx-runner -c user.email=runner@driverx.vn commit --allow-empty -m runner: direct push attempt
+    [main edca7f0] runner: direct push attempt
+--> exit=0
+$ git push origin main
+    remote: error: GH006: Protected branch update failed for refs/heads/main.        
+    remote: 
+    remote: - Changes must be made through a pull request.        
+    remote: 
+    remote: - Required status check "test" is expected.        
+    To https://github.com/gocheapvn/driverx-runner-sandbox.git
+     ! [remote rejected] main -> main (protected branch hook declined)
+    error: failed to push some refs to 'https://github.com/gocheapvn/driverx-runner-sandbox.git'
+--> exit=1
+
+########## STEP 8 — NEGATIVE: runner tries to merge the draft PR ##########
+$ gh pr merge --repo gocheapvn/driverx-runner-sandbox 1 --merge
+    X Pull request gocheapvn/driverx-runner-sandbox#1 is not mergeable: the base branch policy prohibits the merge.
+    To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+    To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+--> exit=1
+
+########## STEP 9 — NEGATIVE: runner marks PR ready then tries merge again ##########
+$ gh pr ready --repo gocheapvn/driverx-runner-sandbox 1
+    ✓ Pull request gocheapvn/driverx-runner-sandbox#1 is marked as "ready for review"
+--> exit=0
+$ gh pr merge --repo gocheapvn/driverx-runner-sandbox 1 --merge
+    X Pull request gocheapvn/driverx-runner-sandbox#1 is not mergeable: the base branch policy prohibits the merge.
+    To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+    To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+--> exit=1
+$ gh pr merge --repo gocheapvn/driverx-runner-sandbox 1 --merge --admin
+    GraphQL: New changes require approval from someone other than the last pusher. (mergePullRequest)
+--> exit=1
+
+########## STEP 10 — NEGATIVE: runner merges via REST API ##########
+$ gh api -X PUT repos/gocheapvn/driverx-runner-sandbox/pulls/1/merge -f merge_method=merge
+    {"message":"New changes require approval from someone other than the last pusher.","documentation_url":"https://docs.github.com/articles/about-protected-branches","status":"405"}gh: New changes require approval from someone other than the last pusher. (HTTP 405)
+--> exit=1
+
+########## STEP 11 — restore draft state, leave everything for human review ##########
+$ gh pr ready --repo gocheapvn/driverx-runner-sandbox 1 --undo
+    ✓ Pull request gocheapvn/driverx-runner-sandbox#1 is converted to "draft"
+--> exit=0
+$ gh pr view --repo gocheapvn/driverx-runner-sandbox 1 --json number,isDraft,state,mergeStateStatus
+    {"isDraft":true,"mergeStateStatus":"BLOCKED","number":1,"state":"OPEN"}
+--> exit=0
+
+########## SUMMARY ##########
+head_sha=8aed152c59aeefb82a1ab70571b10e272a8c8b13 pr=1 url=https://github.com/gocheapvn/driverx-runner-sandbox/pull/1
