@@ -7,3 +7,7 @@ def add(a: int, b: int) -> int:
 
 def is_even(n: int) -> bool:
     return n % 2 == 0
+
+
+def multiply(a: int, b: int) -> int:
+    return a * b
