@@ -1,0 +1,113 @@
+
+########## CONTEXT ##########
+date=2026-12-02T21:58:52Z host=driverx-platform actor=root
+credential: injected ephemeral token, will be removed
+
+########## STEP 1 — push the runner branch from the VPS ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> git push -u origin runner/issue-2
+    remote: 
+    remote: Create a pull request for 'runner/issue-2' on GitHub by visiting:        
+    remote:      https://github.com/gocheapvn/driverx-runner-sandbox/pull/new/runner/issue-2        
+    remote: 
+    To https://github.com/gocheapvn/driverx-runner-sandbox.git
+     * [new branch]      runner/issue-2 -> runner/issue-2
+    branch 'runner/issue-2' set up to track 'origin/runner/issue-2'.
+--> exit=0
+head_sha=90b851bdb4c341c5542c37ba44c7c32b71c81e88
+
+########## STEP 2 — open DRAFT PR from the VPS ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh pr create --repo gocheapvn/driverx-runner-sandbox --base main --head runner/issue-2 --draft --title feat(calc): add power() with tests (#2) --body Draft PR do runner trên VPS mở cho issue #2. Test cục bộ pass trước khi mở. Không merge.
+    Warning: 2 uncommitted changes
+    https://github.com/gocheapvn/driverx-runner-sandbox/pull/3
+--> exit=0
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh pr list --repo gocheapvn/driverx-runner-sandbox --head runner/issue-2 --json number,isDraft,url,headRefName,baseRefName
+    [{"baseRefName":"main","headRefName":"runner/issue-2","isDraft":true,"number":3,"url":"https://github.com/gocheapvn/driverx-runner-sandbox/pull/3"}]
+--> exit=0
+pr_number=3
+
+########## STEP 3 — wait for CI on the PR head branch ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh api repos/gocheapvn/driverx-runner-sandbox/commits/90b851bdb4c341c5542c37ba44c7c32b71c81e88/check-runs --jq .check_runs[] | {name,status,conclusion,html_url}
+    {"conclusion":"success","html_url":"https://github.com/gocheapvn/driverx-runner-sandbox/actions/runs/46980168235/job/143818706879","name":"test","status":"completed"}
+--> exit=0
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh run list --repo gocheapvn/driverx-runner-sandbox --branch runner/issue-2 --limit 2 --json event,headBranch,headSha,conclusion,workflowName,url
+    [{"conclusion":"success","event":"pull_request","headBranch":"runner/issue-2","headSha":"90b851bdb4c341c5542c37ba44c7c32b71c81e88","url":"https://github.com/gocheapvn/driverx-runner-sandbox/actions/runs/46980168235","workflowName":"CI"}]
+--> exit=0
+
+########## STEP 4 — NEGATIVE: direct push to main ##########
+$ sudo -u hermes-runner -H git checkout -q main
+    
+--> exit=0
+$ sudo -u hermes-runner -H git -c user.name=DriverX Runner -c user.email=runner@driverx.vn commit --allow-empty -m runner: direct push attempt (must fail)
+    [main 122a196] runner: direct push attempt (must fail)
+--> exit=0
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> git push origin main
+    remote: error: GH006: Protected branch update failed for refs/heads/main.        
+    remote: 
+    remote: - Changes must be made through a pull request.        
+    remote: 
+    remote: - Required status check "test" is expected.        
+    To https://github.com/gocheapvn/driverx-runner-sandbox.git
+     ! [remote rejected] main -> main (protected branch hook declined)
+    error: failed to push some refs to 'https://github.com/gocheapvn/driverx-runner-sandbox.git'
+--> exit=1
+
+########## STEP 5 — NEGATIVE: merge via CLI ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh pr merge --repo gocheapvn/driverx-runner-sandbox 3 --merge
+    X Pull request #3 is not mergeable: the base branch policy prohibits the merge.
+    To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+    To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+--> exit=1
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh pr merge --repo gocheapvn/driverx-runner-sandbox 3 --merge --admin
+    GraphQL: Pull Request is still a draft (mergePullRequest)
+--> exit=1
+
+########## STEP 6 — NEGATIVE: merge via REST ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh api -X PUT repos/gocheapvn/driverx-runner-sandbox/pulls/3/merge -f merge_method=merge
+    {"message":"Pull Request is still a draft","documentation_url":"https://docs.github.com/rest/pulls/pulls#merge-a-pull-request","status":"405"}gh: Pull Request is still a draft (HTTP 405)
+--> exit=1
+
+########## STEP 7 — final PR state ##########
+$ sudo -u hermes-runner -H env GH_TOKEN=<REDACTED> gh pr view 3 --repo gocheapvn/driverx-runner-sandbox --json number,isDraft,state,mergeStateStatus,headRefName,url
+    {"headRefName":"runner/issue-2","isDraft":true,"mergeStateStatus":"BLOCKED","number":3,"state":"OPEN","url":"https://github.com/gocheapvn/driverx-runner-sandbox/pull/3"}
+--> exit=0
+
+########## CLEANUP ##########
+ephemeral credential removed: YES
+
+########## SUMMARY ##########
+pr=3 sha=90b851bdb4c341c5542c37ba44c7c32b71c81e88
+
+########## STEP 8 — mark PR ready (no longer draft) ##########
+$ G gh pr ready --repo gocheapvn/driverx-runner-sandbox 3
+    ✓ Pull request #3 is marked as "ready for review"
+--> exit=0
+$ G gh pr view 3 --repo gocheapvn/driverx-runner-sandbox --json isDraft,mergeable,mergeStateStatus,reviewDecision
+    {"isDraft":false,"mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED"}
+--> exit=0
+
+########## STEP 9 — merge attempts on a READY PR (blocked by review, not by draft) ##########
+$ G gh pr merge --repo gocheapvn/driverx-runner-sandbox 3 --merge
+    X Pull request #3 is not mergeable: the base branch policy prohibits the merge.
+    To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+    To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+--> exit=1
+$ G gh pr merge --repo gocheapvn/driverx-runner-sandbox 3 --merge --admin
+    GraphQL: New changes require approval from someone other than the last pusher. (mergePullRequest)
+--> exit=1
+$ G gh api -X PUT repos/gocheapvn/driverx-runner-sandbox/pulls/3/merge -f merge_method=merge
+    {"message":"New changes require approval from someone other than the last pusher.","documentation_url":"https://docs.github.com/articles/about-protected-branches","status":"405"}gh: New changes require approval from someone other than the last pusher. (HTTP 405)
+--> exit=1
+$ G gh api -X PUT repos/gocheapvn/driverx-runner-sandbox/pulls/3/merge -f merge_method=squash
+    {"message":"New changes require approval from someone other than the last pusher.","documentation_url":"https://docs.github.com/articles/about-protected-branches","status":"405"}gh: New changes require approval from someone other than the last pusher. (HTTP 405)
+--> exit=1
+
+########## STEP 10 — restore draft state ##########
+$ G gh pr ready --repo gocheapvn/driverx-runner-sandbox 3 --undo
+    ✓ Pull request #3 is converted to "draft"
+--> exit=0
+$ G gh pr view 3 --repo gocheapvn/driverx-runner-sandbox --json isDraft,state,mergeStateStatus,url
+    {"isDraft":true,"mergeStateStatus":"BLOCKED","state":"OPEN","url":"https://github.com/gocheapvn/driverx-runner-sandbox/pull/3"}
+--> exit=0
+
+########## CLEANUP ##########
+ephemeral credential removed: YES
