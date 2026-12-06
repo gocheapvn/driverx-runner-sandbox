@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-06T11:11:31Z",
+  "issues": {
+    "awaiting_review": 2
+  },
+  "qa": {
+    "pass": 2
+  },
+  "audit": {
+    "pass": 4,
+    "?": 1,
+    "ok": 4
+  },
+  "codex": {
+    "plan": "team",
+    "quota_state": "ok",
+    "primary_used_percent": 16,
+    "secondary_used_percent": 8,
+    "postpone": false
+  },
+  "waiting_human": [
+    "5",
+    "7"
+  ]
+}
