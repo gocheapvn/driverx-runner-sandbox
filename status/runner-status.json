@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-06T12:10:44Z",
+  "generated_at": "2026-12-06T12:20:45Z",
   "issues": {
-    "awaiting_review": 3,
-    "delivered": 1
+    "awaiting_review": 2,
+    "delivered": 2
   },
   "qa": {
     "pass": 4
   },
   "audit": {
-    "pass": 5,
+    "pass": 6,
     "?": 1,
     "ok": 4
   },
@@ -21,7 +21,6 @@
   },
   "waiting_human": [
     "5",
-    "7",
-    "12"
+    "7"
   ]
 }
