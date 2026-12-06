@@ -1,7 +1,8 @@
 {
-  "generated_at": "2026-12-06T11:50:45Z",
+  "generated_at": "2026-12-06T12:00:45Z",
   "issues": {
-    "awaiting_review": 3
+    "awaiting_review": 2,
+    "delivered": 1
   },
   "qa": {
     "pass": 3
@@ -20,7 +21,6 @@
   },
   "waiting_human": [
     "5",
-    "7",
-    "10"
+    "7"
   ]
 }
