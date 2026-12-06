@@ -17,3 +17,17 @@ def clamp(value: int, low: int, high: int) -> int:
     if value > high:
         return high
     return value
+
+
+def subtract(a: int, b: int) -> int:
+    return a - b
+
+
+def is_positive(n: int) -> bool:
+    return n > 0
+
+
+def to_percent(part: int, total: int) -> int:
+    if total == 0:
+        return 0
+    return round(part * 100 / total)
