@@ -1,8 +1,8 @@
 # DriverX runner status
 
-- Cập nhật: 2026-12-09T08:10:45Z
+- Cập nhật: 2026-12-09T08:20:45Z
 - Issue: awaiting_review=2, delivered=2
 - QA: pass=4
 - Audit: ?=1, ok=4, pass=6
-- Codex: plan team, 5h 66%, 7d 37%
+- Codex: plan team, 5h 75%, 7d 39%
 - Chờ người: #5, #7
