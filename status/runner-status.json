@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T00:30:44Z",
+  "generated_at": "2026-12-10T00:40:45Z",
   "issues": {
     "awaiting_review": 2,
     "delivered": 2
@@ -15,8 +15,8 @@
   "codex": {
     "plan": "team",
     "quota_state": "ok",
-    "primary_used_percent": 1,
-    "secondary_used_percent": 43,
+    "primary_used_percent": 15,
+    "secondary_used_percent": 45,
     "postpone": false
   },
   "waiting_human": [
